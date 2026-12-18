@@ -11,7 +11,7 @@ from zipfile import BadZipFile, ZIP_STORED, ZIP_DEFLATED, ZipFile
 
 from jsonschema import Draft202012Validator, FormatChecker
 
-SCHEMA = Path(__file__).resolve().parents[1] / "schemas" / "manifest.v2.schema.json"
+SCHEMA = Path(__file__).resolve().parents[1] / "schemas" / "manifest.v1.schema.json"
 MAX_MANIFEST = 16 << 20
 MAX_ENTRIES = 100_000
 MAX_EXPANDED = 32 << 30
@@ -50,15 +50,9 @@ def validate(package, audio=None):
             require(i.compress_type in (ZIP_STORED,ZIP_DEFLATED),"unsupported ZIP method")
             if not i.is_dir():
                 files[i.filename]=i
-        names=("manifest.json","book.json","demo.json")
-        primary=[(n,"") for n in names if n in files]
-        if not primary:
-            roots={n.split("/")[0] for n in files if not n.startswith((".","__MACOSX/"))}
-            if len(roots)==1:
-                root=roots.pop()+"/"
-                primary=[(root+n,root) for n in names if root+n in files]
-        require(bool(primary),"missing manifest")
-        name, root=primary[0]
+        name="manifest.json"
+        root=""
+        require(name in files,"missing root manifest.json")
         require(files[name].file_size <= MAX_MANIFEST,"manifest exceeds checker resource bound")
         def reject_nonfinite(name):
             raise ValueError("non-finite JSON number: "+name)
@@ -66,22 +60,17 @@ def validate(package, audio=None):
             m=json.loads(f.read(MAX_MANIFEST+1).decode("utf-8"),object_pairs_hook=no_duplicates,
                          parse_constant=reject_nonfinite)
         require(isinstance(m,dict),"manifest must be an object")
-        v=m.get("formatVersion",1)
-        require(type(v) is int and v in (1,2),f"unsupported formatVersion: {v}")
+        require(m.get("format")=="storyweave","missing or unrecognized format marker")
+        v=m.get("formatVersion")
+        require(type(v) is int and v==1,f"unsupported formatVersion: {v}")
         require(isinstance(m.get("book"),dict),"missing book object")
         book=m["book"]
-        def asset(filename,directory="",strict=True):
+        def asset(filename,directory=""):
             require(isinstance(filename,str) and len(path_parts(filename))==1 and not filename.endswith("/"),
                     "asset must be a plain filename")
             path=root+directory+filename
             require(path in files and files[path].file_size>0,"missing or empty asset: "+path)
-            if strict:
-                require(files[path].compress_type==ZIP_STORED,"asset must use STORE: "+path)
-        if v==1:
-            require(name.rsplit("/",1)[-1] in names[1:],"legacy archive requires book.json or demo.json")
-            asset(book.get("audioFileName"),strict=False)
-            return "legacy v1 bundle (packaging smoke check)"
-        require(name==root+"manifest.json","v2 requires manifest.json")
+            require(files[path].compress_type==ZIP_STORED,"asset must use STORE: "+path)
         require(files[name].compress_type==ZIP_DEFLATED,"manifest must use DEFLATE")
         schema=json.loads(SCHEMA.read_text(encoding="utf-8"))
         validator=Draft202012Validator(schema,format_checker=FormatChecker())
@@ -139,13 +128,8 @@ def validate(package, audio=None):
         for r in m["renders"]:
             asset(r["fileName"],"renders/")
             if r.get("videoFileName"):
-                vname=r["videoFileName"]
-                fallback=r["fileName"].rsplit(".",1)[0]+".mp4"
-                if root+"videos/"+vname in files:
-                    asset(vname,"videos/")
-                else:
-                    asset(fallback,"renders/")
-        return f"v2 {mode}"+(" (audio fingerprint verified)" if mode=="sidecar" and audio else "")
+                asset(r["videoFileName"],"videos/")
+        return f"StoryWeave v1 {mode}"+(" (audio fingerprint verified)" if mode=="sidecar" and audio else "")
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)

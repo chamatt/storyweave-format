@@ -1,4 +1,3 @@
-import copy
 import json
 import tempfile
 import unittest
@@ -34,13 +33,15 @@ class FormatTests(unittest.TestCase):
     def test_schema(self):
         Draft202012Validator.check_schema(json.loads(SCHEMA.read_text()))
     def test_bundle(self):
-        self.assertEqual(validate(EXAMPLES/"bundle.storyweave"),"v2 bundle")
+        self.assertEqual(validate(EXAMPLES/"bundle.storyweave"),"StoryWeave v1 bundle")
     def test_sidecar(self):
         self.assertIn("verified",validate(EXAMPLES/"track.swtrack",EXAMPLES/"fixture.mp3"))
-    def test_v1(self):
-        self.assertIn("v1",validate(EXAMPLES/"legacy.storyweave"))
+    def test_unmarked_old_manifest(self):
+        with self.assertRaisesRegex(ValueError,"format marker"):
+            validate(self.fixture(change=lambda m:m.pop("format")))
     def test_wrapped(self):
-        self.assertEqual(validate(self.fixture(directory="Folder/")),"v2 bundle")
+        with self.assertRaisesRegex(ValueError,"missing root manifest"):
+            validate(self.fixture(directory="Folder/"))
     def test_missing_art(self):
         with self.assertRaisesRegex(ValueError,"missing or empty asset"):
             validate(self.fixture(remove="renders/lantern-1.png"))
@@ -60,7 +61,7 @@ class FormatTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"another panel"):
             validate(self.fixture(change=lambda m:m["panels"][0].update(activeRenderId=m["renders"][1]["id"])))
     def test_unknown_optional_member(self):
-        self.assertEqual(validate(self.fixture(change=lambda m:m.update(futureExtension={}))),"v2 bundle")
+        self.assertEqual(validate(self.fixture(change=lambda m:m.update(futureExtension={}))),"StoryWeave v1 bundle")
     def test_bad_range(self):
         with self.assertRaisesRegex(ValueError,"invalid panels time range"):
             validate(self.fixture(change=lambda m:m["panels"][0].update(endSec=0)))

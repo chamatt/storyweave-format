@@ -5,9 +5,8 @@ third-party book, recording, fonts, or generated art.
 
 | Download | Manifest | Expected result |
 | --- | --- | --- |
-| [Bundle](bundle.storyweave?raw=1) | [JSON](bundle.json) | Self-contained v2; plays bundled tone |
-| [Sidecar](track.swtrack?raw=1) | [JSON](track.json) | v2 visual-only; pair with [sample MP3](fixture.mp3?raw=1) |
-| [Legacy](legacy.storyweave?raw=1) | [JSON](legacy.json) | v1 bundle, `book.json` |
+| [Bundle](bundle.storyweave?raw=1) | [JSON](bundle.json) | Self-contained v1; plays bundled tone |
+| [Sidecar](track.swtrack?raw=1) | [JSON](track.json) | v1 visual-only; pair with [sample MP3](fixture.mp3?raw=1) |
 
 At track time 0 and 0.999 s the first lantern is active; at 1 and 1.999 s
 the second is active; at 2 s neither is active. An edition with a verified four-second

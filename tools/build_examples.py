@@ -22,7 +22,7 @@ def png(accent, alternate):
 
 def vectors(audio):
     date = "2026-01-01T00:00:00Z"
-    m = dict(formatVersion=2,mode="bundle",
+    m = dict(format="storyweave",formatVersion=1,mode="bundle",
         book=dict(id=uid(1),title="Two Lanterns",author="StoryWeave format sample",
                   audioFileName="fixture.mp3",durationSec=2,createdAt=date,lastOpenedAt=date,
                   playbackRate=1,languageCode="en",stylePackId="example",comicEnabled=True,isDemo=False),
@@ -48,14 +48,12 @@ def vectors(audio):
     s=copy.deepcopy(m); s["mode"]="sidecar"; s["book"]["audioFileName"]=None
     s["audioMatch"]={"durationSec":2,"sha256":hashlib.sha256(audio).hexdigest(),
                      "chapterCount":1,"chapterDurationsSec":[2]}
-    v=copy.deepcopy(m); v["formatVersion"]=1; del v["mode"]
-    for base,ext,manifest,data in [("bundle","storyweave",m,True),("track","swtrack",s,False),
-                                   ("legacy","storyweave",v,True)]:
+    for base,ext,manifest,data in [("bundle","storyweave",m,True),("track","swtrack",s,False)]:
         data_json=(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n").encode()
         yield base+".json",data_json
         buf=BytesIO()
         with ZipFile(buf,"w") as z:
-            z.writestr(ZipInfo("book.json" if base=="legacy" else "manifest.json"),data_json,ZIP_DEFLATED)
+            z.writestr(ZipInfo("manifest.json"),data_json,ZIP_DEFLATED)
             if data: z.writestr(ZipInfo("fixture.mp3"),audio,ZIP_STORED)
             for path,payload in sorted(art.items()):
                 z.writestr(ZipInfo(path),payload,ZIP_STORED)

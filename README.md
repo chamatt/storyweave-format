@@ -6,14 +6,13 @@ an account, or an AI model.
 
 | Profile | File | Contents |
 | --- | --- | --- |
-| Bundle v2 | `.storyweave` | Audio, timed panels, and optional lettering and World Bible data |
-| Sidecar v2 | `.swtrack` | The visual track only, bound to a separately supplied audio edition |
-| Legacy v1 | `.storyweave` | Bundled audio with `book.json` or `demo.json` |
+| Bundle | `.storyweave` | Audio, timed panels, and optional lettering and World Bible data |
+| Sidecar | `.swtrack` | The visual track only, bound to a separately supplied audio edition |
 
-**Status:** v2 public review draft. Release tags version this documentation and toolset;
+**Status:** v1 public review draft. Release tags version this documentation and toolset;
 `formatVersion` versions the file format. This is not an IANA or standards-body endorsement.
 
-- Read the [specification](storyweave-format-v2.md) and [JSON Schema](schemas/manifest.v2.schema.json).
+- Read the [specification](SPECIFICATION.md) and [JSON Schema](schemas/manifest.v1.schema.json).
 - Download a [working sample](examples/README.md) and follow the [implementer checklist](CONFORMANCE.md).
 - See [security](SECURITY.md), [file associations](MEDIA-TYPE.md), [version history](CHANGELOG.md), and [how to propose a change](CONTRIBUTING.md).
 - The specification, schema, tools, and synthetic examples are [Apache-2.0](LICENSE).
@@ -32,3 +31,6 @@ python -m unittest discover -s tests -v
 
 The checker validates structure and package references. It does not decode media,
 assess synchronization quality, or certify third-party interoperability.
+
+This public release starts at v1. Existing app-specific exports are not claimed to
+conform, and publishing the spec does not change what Studio currently exports.

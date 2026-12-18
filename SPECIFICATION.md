@@ -1,7 +1,7 @@
-# Storyweave Open Format Specification — Version 2 (`formatVersion: 2`)
+# StoryWeave Open Format Specification — Version 1
 
-- **Status**: Draft v2.0 (supersedes `formatVersion: 1` / `DemoBundle`)
-- **Schema**: [`schemas/manifest.v2.schema.json`](./schemas/manifest.v2.schema.json)
+- **Status**: Public review draft 1 (`format: "storyweave"`, `formatVersion: 1`)
+- **Schema**: [`schemas/manifest.v1.schema.json`](./schemas/manifest.v1.schema.json)
 - **MIME Type**: `application/vnd.storyweave+zip`
 - **Extensions**: `.storyweave` (bundle or sidecar), `.swtrack` (sidecar visual track)
 - **Apple UTIs**: `com.storyweave.bundle`, `com.storyweave.track`
@@ -31,20 +31,20 @@ A `.storyweave` or `.swtrack` file is a standard PKZIP archive. Writers MAY use 
 
 | Entry Type | Required ZIP Method | Rationale |
 | :--- | :--- | :--- |
-| `manifest.json` (or legacy `book.json` / `demo.json`) | `DEFLATE` (method `8`) | High compression ratio on structured text |
+| `manifest.json` | `DEFLATE` (method `8`) | High compression ratio on structured text |
 | `audio.*`, `cover.*`, `portraits/*`, `renders/*`, `videos/*` | `STORE` (method `0`, uncompressed) | Zero recompression CPU cost; enables direct byte-range streaming and memory-mapped seeking |
 
 ### 2.2 Canonical Archive Layout
 
 ```text
 my-book.storyweave (or my-book.swtrack)
-├── manifest.json                         # REQUIRED (DEFLATE). v1 archives use book.json or demo.json
+├── manifest.json                         # REQUIRED (DEFLATE)
 ├── audio.m4b                             # REQUIRED in mode="bundle"; MUST BE OMITTED in mode="sidecar"
 ├── cover.jpg                             # OPTIONAL (matches book.coverFileName; .jpg, .png, or .webp)
 ├── portraits/                            # OPTIONAL directory of World Bible reference portraits
 │   ├── <entity-uuid>.jpg                 # Referenced by entities[].portraitFileName
 │   └── ...
-├── renders/                              # REQUIRED (may be empty for script-only tracks)
+├── renders/                              # Required when render records exist
 │   ├── <panel-uuid>-v1.jpg               # Referenced by renders[].fileName
 │   ├── <panel-uuid>-v2.jpg               # Append-only versioned art (never overwrites v1)
 │   └── ...
@@ -55,10 +55,10 @@ my-book.storyweave (or my-book.swtrack)
 
 ### 2.3 Path & Discovery Rules
 
-1. **Manifest resolution**: Readers MUST look for `manifest.json` first, then fall back to `book.json` and `demo.json` (v1 compatibility, matching `BookBundleArchive.findManifest`).
-2. **Wrapped folders**: If no manifest exists at archive root, readers SHOULD check a single top-level subdirectory (ignoring `__MACOSX` and dotfiles) to support archives re-zipped by desktop file managers.
-3. **Path safety**: All relative filenames (`audioFileName`, `coverFileName`, `portraitFileName`, `fileName`, `videoFileName`) MUST be plain filenames without path traversal (`..`, leading `/`, or backslashes).
-4. **Motion video fallback**: v1 exporters (`BookBundleArchive`) place `.mp4` motion sidecars alongside still renders at `renders/<renderStem>.mp4`. v2 standardizes `videos/<videoFileName>` (or `videos/<renderStem>.mp4`) as the canonical location while requiring readers to fall back to `renders/<renderStem>.mp4` if not found under `videos/`.
+1. **Manifest resolution**: There MUST be exactly one `manifest.json` at the archive root. Its `format` marker identifies the format family; its `formatVersion` identifies the version. Extensions alone are not authoritative.
+2. **Path safety**: All asset filename fields MUST name plain filenames without path separators, drive prefixes, or traversal. Asset paths are relative to the archive root and case-sensitive.
+3. **Motion video**: A render with `videoFileName` refers to `videos/<videoFileName>`. If a producer omits that field, it MAY use the render filename stem with `.mp4` in `videos/`.
+4. **Unknown fields**: Readers MUST ignore unrecognized optional members. Writers SHOULD keep standard geometry records to the fields in the schema.
 5. **Encoding conventions**:
    - UTF-8 JSON without BOM.
    - Dates encoded as ISO 8601 UTC strings (e.g., `"2026-12-04T21:50:13Z"`), matching `JSONEncoder.DateEncodingStrategy.iso8601`.
@@ -70,12 +70,13 @@ my-book.storyweave (or my-book.swtrack)
 
 ## 3. Top-Level Manifest Structure
 
-`manifest.json` is a single JSON object extending `DemoBundle` / `BookBundle`.
+`manifest.json` is a single JSON object.
 
 | Field | Type | Required | Description |
 | :--- | :--- | :---: | :--- |
-| `formatVersion` | `integer` | **Yes** (v2) | Must be `2` for v2 archives. (`1` or omitted indicates legacy v1 `DemoBundle`.) |
-| `mode` | `"bundle" \| "sidecar"` | **Yes** (v2) | `"bundle"` includes audio inside the ZIP; `"sidecar"` omits audio and binds via `audioMatch`. Defaults to `"bundle"` when reading v1. |
+| `format` | `string` | **Yes** | Must be exactly `"storyweave"`. |
+| `formatVersion` | `integer` | **Yes** | Must be `1` for this specification. |
+| `mode` | `"bundle" \| "sidecar"` | **Yes** | `"bundle"` includes audio inside the ZIP; `"sidecar"` omits audio and binds via `audioMatch`. |
 | `audioMatch` | [`AudioMatch`](#4-audio-binding-in-sidecar-mode-audiomatch) | **Conditional** | **REQUIRED** when `mode == "sidecar"`. Optional in `"bundle"` mode (useful as a fingerprint if a bundle is later stripped to a sidecar). |
 | `stylePack` | [`StylePack`](#59-stylepack) | No | Embedded copy of the visual style pack used to generate the artwork so third-party players can match bubble fonts and accent colors even without Storyweave's built-in catalog. |
 | `provenance` | [`Provenance`](#510-provenance) | No | Generator software, AI model versions, seed strategy, authorship, license, and public-domain / attribution metadata. |
@@ -87,7 +88,7 @@ my-book.storyweave (or my-book.swtrack)
 | `panels` | [`PanelSnapshot[]`](#56-panels-panelsnapshot) | **Yes** | Time-coded comic panel choreography. |
 | `bubbles` | [`BubbleSnapshot[]`](#57-bubbles-bubblesnapshot) | **Yes** | Live typeset speech, thought, caption, and SFX overlays. |
 | `renders` | [`RenderSnapshot[]`](#58-renders-rendersnapshot) | **Yes** | Append-only versioned panel artwork records. |
-| `videoRenderFileNames` | `string[]` | No | Convenience list of render filenames (matching `StudioSyncManifest.videoRenderFileNames`) that have an accompanying `.mp4` motion sidecar. |
+| `videoRenderFileNames` | `string[]` | No | Convenience list of render filenames that have an accompanying `.mp4` motion sidecar. |
 
 ---
 
@@ -242,12 +243,12 @@ Each panel represents a single visual beat synchronized to `[startSec, endSec)`.
 | `endSec` | `number` | **Yes** | Exclusive end timestamp in seconds. |
 | `visual` | `string` | **Yes** | Wordless visual scene description (composition, action, subject expression, environment). |
 | `shot` | `enum` | **Yes** | Core framing enum (`Shot`): `"wide" \| "medium" \| "closeUp" \| "overShoulder" \| "lowAngle" \| "highAngle"`. |
-| `shotType` | `string \| null` | No *(v2)* | Optional fine-grained shot taxonomy (e.g., `"establishing"`, `"extremeCloseUp"`, `"twoShot"`, `"insert"`, `"dutchTilt"`). Supplements `shot` without breaking v1 decoders. |
-| `cameraAngle` | `string \| null` | No *(v2)* | Optional explicit camera angle (e.g., `"eyeLevel"`, `"lowAngle"`, `"highAngle"`, `"birdsEye"`, `"wormsEye"`, `"overShoulder"`). |
-| `lighting` | `string \| null` | No *(v2)* | Optional lighting direction/palette descriptor (e.g., `"amber gaslight rim against slate-blue fog"`). |
+| `shotType` | `string \| null` | No | Optional fine-grained shot taxonomy (e.g., `"establishing"`, `"extremeCloseUp"`, `"twoShot"`, `"insert"`, `"dutchTilt"`). Supplements `shot`. |
+| `cameraAngle` | `string \| null` | No | Optional explicit camera angle (e.g., `"eyeLevel"`, `"lowAngle"`, `"highAngle"`, `"birdsEye"`, `"wormsEye"`, `"overShoulder"`). |
+| `lighting` | `string \| null` | No | Optional lighting direction/palette descriptor (e.g., `"amber gaslight rim against slate-blue fog"`). |
 | `characterIds` | `uuid[]` | **Yes** | Ordered IDs of `character` entities visible in this panel. |
 | `placeId` | `uuid \| null` | No | ID of the `place` entity depicted in this panel. |
-| `entityIds` | `uuid[]` | No *(v2)* | Unified list of all entity IDs (`character`, `place`, and `prop`) featured in this panel. When omitted, readers derive it from `characterIds + [placeId]`. |
+| `entityIds` | `uuid[]` | No | Unified list of all entity IDs (`character`, `place`, and `prop`) featured in this panel. When omitted, readers derive it from `characterIds + [placeId]`. |
 | `placeText` | `string` | **Yes** | Human-readable setting label when `placeId` is null or supplemented with sub-location detail. |
 | `mood` | `string` | **Yes** | Emotional/atmospheric tone (e.g., `"tense"`, `"wondrous"`, `"melancholic"`, `"uncanny"`). |
 | `seed` | `integer` | **Yes** | Deterministic default random seed for rendering this panel. |
@@ -281,14 +282,14 @@ Renders are **append-only and versioned**. Re-rendering a panel creates a new `R
 
 | Field | Type | Required | Description |
 | :--- | :--- | :---: | :--- |
-| `id` | `uuid` | **Yes** | Unique render identifier (used for idempotent deduplication during sync). |
+| `id` | `uuid` | **Yes** | Unique render identifier. |
 | `bookId` | `uuid` | **Yes** | Foreign key to `book.id`. |
 | `panelId` | `uuid` | **Yes** | Foreign key to `panels[].id`. |
 | `version` | `integer` | **Yes** | Monotonically increasing 1-based version number per `panelId` (`>= 1`). |
 | `fileName` | `string` | **Yes** | Filename inside `renders/` (e.g., `"<panel-uuid>-v2.jpg"`). |
-| `videoFileName` | `string \| null` | No *(v2)* | Optional motion clip filename inside `videos/` (e.g., `"<panel-uuid>-v2.mp4"`). |
-| `width` | `integer \| null` | No *(v2)* | Image pixel width (e.g., `1024`). |
-| `height` | `integer \| null` | No *(v2)* | Image pixel height (e.g., `1024` or `1344`). |
+| `videoFileName` | `string \| null` | No | Optional motion clip filename inside `videos/` (e.g., `"<panel-uuid>-v2.mp4"`). |
+| `width` | `integer \| null` | No | Image pixel width (e.g., `1024`). |
+| `height` | `integer \| null` | No | Image pixel height (e.g., `1024` or `1344`). |
 | `engine` | `string` | **Yes** | Rendering backend identifier (e.g., `"flux-klein"`, `"coreaiflow"`, `"openai"`, `"drawthings"`, `"storyweave-cloud"`). |
 | `model` | `string` | **Yes** | Specific model name or checkpoint ID (e.g., `"FLUX.2-klein-9B-bf16"`). |
 | `prompt` | `string` | **Yes** | Exact positive prompt sent to the image engine. |
@@ -296,11 +297,11 @@ Renders are **append-only and versioned**. Re-rendering a panel creates a new `R
 | `inputsHash` | `string` | **Yes** | Deterministic hash of prompt + style + portrait refs + seed for cache/staleness checks. |
 | `seed` | `integer` | **Yes** | Random seed used to produce this frame. |
 | `durationMs` | `integer` | **Yes** | Render wall-clock time in milliseconds (`>= 0`). |
-| `createdAt` | `date-time` | **Yes** | ISO 8601 timestamp when this render completed (used as the cursor for delta sync). |
+| `createdAt` | `date-time` | **Yes** | ISO 8601 timestamp when this render completed. |
 
 ### 5.9 `stylePack`
 
-Embedding `stylePack` in v2 manifests allows any third-party player to render authentic bubble typography and UI accents even when the book uses a custom community style pack.
+Embedding `stylePack` in the manifest allows any third-party player to render authentic bubble typography and UI accents even when the book uses a custom community style pack.
 
 | Field | Type | Required | Description |
 | :--- | :--- | :---: | :--- |
@@ -321,7 +322,7 @@ Captures generation lineage, creator attribution, and licensing — required for
 | :--- | :--- | :---: | :--- |
 | `generator` | `string` | **Yes** | Tool that authored the archive (e.g., `"Storyweave Studio 1.4"`, `"Storyweave Cloud Pipeline 2.0"`). |
 | `generatedAt` | `date-time` | No | ISO 8601 timestamp when the archive was packaged. |
-| `textModel` | `string \| null` | No | LLM / script director model (e.g., `"sticky-codex-v2"`, `"gpt-4.1"`, `"apple-foundation"`). |
+| `textModel` | `string \| null` | No | LLM / script director model. |
 | `imageEngine` | `string \| null` | No | Primary image backend used across the book. |
 | `imageModel` | `string \| null` | No | Primary image model checkpoint used across the book. |
 | `defaultSeed` | `integer \| null` | No | Book-level seed base used to derive deterministic panel seeds. |
@@ -342,28 +343,19 @@ referenced assets; a script-only archive may have no render records.
 
 The uppercase terms MUST, SHOULD, and MAY have the meaning given in
 [BCP 14](https://www.rfc-editor.org/info/bcp14) when and only when capitalized.
-Check the [schema](schemas/manifest.v2.schema.json) for JSON structure and
+Check the [schema](schemas/manifest.v1.schema.json) for JSON structure and
 [conformance rules](CONFORMANCE.md) for package and playback requirements.
 
 ---
 
-## 7. Backwards Compatibility with `formatVersion: 1`
+## 7. Versioning
 
-`formatVersion: 1` (`DemoBundle` / `BookBundle`) archives remain fully supported:
-
-1. **Reading v1 in a v2 reader**:
-   - Accept `book.json` or `demo.json` when `manifest.json` is absent.
-   - Treat missing `formatVersion` as `1`.
-   - Treat missing `mode` as `"bundle"`.
-   - Default optional v2 fields (`audioMatch`, `stylePack`, `provenance`, `panel.shotType`, `panel.cameraAngle`, `panel.lighting`, `panel.entityIds`, `render.videoFileName`) to `null` / derived values.
-   - Look for `.mp4` motion sidecars in `renders/<renderStem>.mp4` if `videos/` does not exist.
-2. **Reading v2 in a legacy v1 reader**:
-   - Legacy Storyweave v1 builds (`BookBundleArchive.extract`) explicitly check `formatVersion > BookBundle.currentFormatVersion` (`1`) and throw `BookBundleArchiveError.unsupportedFormatVersion(2)`, prompting the user to update the app.
-   - Exporters targeting legacy v1 clients can emit a v1-compatible bundle by writing `book.json` with `formatVersion: 1` and including the audio file.
-
----
+This is the first public format version. A reader MUST reject absent or unrecognized
+`format` and MUST report unsupported `formatVersion` values rather than guess.
+Earlier app-specific packages are outside this specification. Additive evolution
+uses optional fields; incompatible changes require a new integer format version.
 
 ## 8. Downloadable examples
 
-See [examples](examples/README.md) for complete archives and matching JSON files that
-can be validated and opened independently of Storyweave Studio.
+See [examples](examples/README.md) for complete archives and matching JSON files
+that can be validated and opened independently of StoryWeave Studio.

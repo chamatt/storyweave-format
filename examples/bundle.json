@@ -1,5 +1,6 @@
 {
-  "formatVersion": 2,
+  "format": "storyweave",
+  "formatVersion": 1,
   "mode": "bundle",
   "book": {
     "id": "12345678-abcd-4000-8000-000000000001",

@@ -1,10 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://storyweave.app/schemas/manifest.v2.schema.json",
-  "title": "Storyweave Format v2 Manifest",
-  "description": "JSON Schema (Draft 2020-12) for .storyweave and .swtrack manifest.json files (formatVersion 2, with compatibility notes for v1 DemoBundle).",
+  "$id": "https://raw.githubusercontent.com/chamatt/storyweave-format/v1.0.0-draft.1/schemas/manifest.v1.schema.json",
+  "title": "StoryWeave Format v1 Manifest",
+  "description": "JSON Schema (Draft 2020-12) for .storyweave and .swtrack manifest.json files (public format version 1).",
   "type": "object",
   "required": [
+    "format",
     "formatVersion",
     "mode",
     "book",
@@ -17,10 +18,11 @@
     "renders"
   ],
   "properties": {
+    "format": { "const": "storyweave" },
     "formatVersion": {
       "type": "integer",
-      "const": 2,
-      "description": "Format specification version. Must be 2 for v2 manifests."
+      "const": 1,
+      "description": "Format specification version. Must be 1 for this public specification."
     },
     "mode": {
       "type": "string",

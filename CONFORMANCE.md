@@ -1,7 +1,7 @@
 # Implementer checklist
 
 1. Open the ZIP as untrusted input. Detect the layout and version from the manifest,
-   not from the filename. Canonical v2 writers put `manifest.json` at root.
+   not from the filename. Writers put `manifest.json` at root.
 2. Validate against the local, bundled Draft 2020-12 schema. Do not fetch arbitrary
    remote schemas. Ignore unknown optional keys. Reject unsupported versions explicitly.
 3. Validate identifier references and nonempty half-open time ranges. Treat UUID
@@ -18,6 +18,5 @@
    paths, encryption, symlinks and traversal. Readers should support ZIP64 where
    available and may impose resource bounds; do not extract untrusted entries blindly.
 
-The supplied checker tests the canonical v2 archive profiles and a narrower legacy
-bundle packaging smoke check. It is not a substitute for playback or cross-reader
+The supplied checker tests the two public v1 archive profiles. It is not a substitute for playback or cross-reader
 tests. A nonzero exit means the archive did not satisfy the implemented checks.
