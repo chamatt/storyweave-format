@@ -1,0 +1,585 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://storyweave.app/schemas/manifest.v2.schema.json",
+  "title": "Storyweave Format v2 Manifest",
+  "description": "JSON Schema (Draft 2020-12) for .storyweave and .swtrack manifest.json files (formatVersion 2, with compatibility notes for v1 DemoBundle).",
+  "type": "object",
+  "required": [
+    "formatVersion",
+    "mode",
+    "book",
+    "chapters",
+    "spans",
+    "lines",
+    "entities",
+    "panels",
+    "bubbles",
+    "renders"
+  ],
+  "properties": {
+    "formatVersion": {
+      "type": "integer",
+      "const": 2,
+      "description": "Format specification version. Must be 2 for v2 manifests."
+    },
+    "mode": {
+      "type": "string",
+      "enum": ["bundle", "sidecar"],
+      "description": "'bundle' includes audio inside the archive; 'sidecar' omits audio and binds via audioMatch."
+    },
+    "audioMatch": {
+      "$ref": "#/$defs/AudioMatch"
+    },
+    "stylePack": {
+      "$ref": "#/$defs/StylePack"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    },
+    "book": {
+      "$ref": "#/$defs/BookSnapshot"
+    },
+    "chapters": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/ChapterSnapshot" }
+    },
+    "spans": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/SpanSnapshot" }
+    },
+    "lines": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/LineSnapshot" }
+    },
+    "entities": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/EntitySnapshot" }
+    },
+    "panels": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/PanelSnapshot" }
+    },
+    "bubbles": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/BubbleSnapshot" }
+    },
+    "renders": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/RenderSnapshot" }
+    },
+    "videoRenderFileNames": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/SafeFileName" },
+      "uniqueItems": true,
+      "description": "Optional list of render filenames that have an accompanying .mp4 motion sidecar."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "mode": { "const": "sidecar" } },
+        "required": ["mode"]
+      },
+      "then": {
+        "required": ["audioMatch"],
+        "properties": {
+          "book": {
+            "properties": {
+              "audioFileName": { "type": "null" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "mode": { "const": "bundle" } },
+        "required": ["mode"]
+      },
+      "then": {
+        "properties": {
+          "book": {
+            "required": ["audioFileName"],
+            "properties": {
+              "audioFileName": { "$ref": "#/$defs/SafeFileName" }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "additionalProperties": true,
+  "$defs": {
+    "UUID": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "Seconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "SafeFileName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "pattern": "^[^/\\\\]+$",
+      "not": {
+        "pattern": "(^\\.$|^\\.\\.$|\\.\\.)"
+      },
+      "description": "Plain filename with no directory separators or path traversal."
+    },
+    "NormRect": {
+      "type": "object",
+      "description": "Normalized rectangle (0...1), origin top-left.",
+      "required": ["x", "y", "w", "h"],
+      "properties": {
+        "x": { "type": "number", "minimum": 0, "maximum": 1 },
+        "y": { "type": "number", "minimum": 0, "maximum": 1 },
+        "w": { "type": "number", "minimum": 0, "maximum": 1 },
+        "h": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "NormPoint": {
+      "type": "object",
+      "description": "Normalized point (0...1), origin top-left.",
+      "required": ["x", "y"],
+      "properties": {
+        "x": { "type": "number", "minimum": 0, "maximum": 1 },
+        "y": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "AudioMatch": {
+      "type": "object",
+      "description": "Audio fingerprinting and offset alignment metadata for sidecar mode.",
+      "required": ["durationSec"],
+      "properties": {
+        "durationSec": { "$ref": "#/$defs/Seconds" },
+        "toleranceSec": {
+          "type": "number",
+          "minimum": 0,
+          "default": 2.0,
+          "description": "Acceptable duration delta in seconds for automatic binding (default +/-2.0s)."
+        },
+        "sha256": {
+          "type": ["string", "null"],
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "Optional lowercase hex SHA-256 of the exact reference audio file."
+        },
+        "chapterCount": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "chapterDurationsSec": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Seconds" },
+          "description": "Ordered per-chapter durations in seconds."
+        },
+        "audibleAsin": {
+          "type": ["string", "null"],
+          "pattern": "^[A-Z0-9]{10}$",
+          "description": "Optional Audible ASIN edition hint."
+        },
+        "isbn": {
+          "type": ["string", "null"],
+          "pattern": "^[0-9Xx-]{10,17}$",
+          "description": "Optional ISBN-10 or ISBN-13 edition hint."
+        },
+        "librivoxId": {
+          "type": ["string", "null"],
+          "description": "Optional LibriVox catalog identifier."
+        },
+        "narrator": {
+          "type": ["string", "null"],
+          "description": "Optional narrator name hint to disambiguate recordings."
+        },
+        "transcriptAnchors": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/TranscriptAnchor" },
+          "description": "Short verbatim spoken phrases with timestamps used to auto-align offset shifts between editions."
+        }
+      },
+      "additionalProperties": true
+    },
+    "TranscriptAnchor": {
+      "type": "object",
+      "required": ["position", "timeSec", "text"],
+      "properties": {
+        "position": {
+          "type": "string",
+          "enum": ["start", "middle", "end", "custom"]
+        },
+        "timeSec": { "$ref": "#/$defs/Seconds" },
+        "text": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 240
+        },
+        "chapterIndex": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "windowSec": {
+          "type": "number",
+          "minimum": 1,
+          "default": 30.0
+        }
+      },
+      "additionalProperties": true
+    },
+    "StylePack": {
+      "type": "object",
+      "description": "Matches StoryCore.StylePack.",
+      "required": [
+        "id",
+        "name",
+        "tagPrefix",
+        "tagSuffix",
+        "negativeExtra",
+        "instructionStyle",
+        "accentHex",
+        "bubbleFont"
+      ],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "tagPrefix": { "type": "string" },
+        "tagSuffix": { "type": "string" },
+        "negativeExtra": { "type": "string" },
+        "instructionStyle": { "type": "string" },
+        "accentHex": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "bubbleFont": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": true
+    },
+    "Provenance": {
+      "type": "object",
+      "description": "AI generation lineage, authorship, and rights/licensing metadata.",
+      "required": ["generator"],
+      "properties": {
+        "generator": { "type": "string", "minLength": 1 },
+        "generatedAt": { "type": ["string", "null"], "format": "date-time" },
+        "textModel": { "type": ["string", "null"] },
+        "imageEngine": { "type": ["string", "null"] },
+        "imageModel": { "type": ["string", "null"] },
+        "defaultSeed": { "type": ["integer", "null"] },
+        "creator": { "type": ["string", "null"] },
+        "license": { "type": ["string", "null"] },
+        "attribution": { "type": ["string", "null"] },
+        "sourceUrl": { "type": ["string", "null"], "format": "uri" },
+        "publicDomain": { "type": "boolean", "default": false }
+      },
+      "additionalProperties": true
+    },
+    "BookSnapshot": {
+      "type": "object",
+      "description": "Matches StoryCore.BookSnapshot.",
+      "required": [
+        "id",
+        "title",
+        "author",
+        "durationSec",
+        "createdAt",
+        "lastOpenedAt",
+        "languageCode",
+        "stylePackId"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/UUID" },
+        "title": { "type": "string", "minLength": 1 },
+        "author": { "type": "string" },
+        "audioFileName": {
+          "oneOf": [
+            { "$ref": "#/$defs/SafeFileName" },
+            { "type": "null" }
+          ]
+        },
+        "coverFileName": {
+          "oneOf": [
+            { "$ref": "#/$defs/SafeFileName" },
+            { "type": "null" }
+          ]
+        },
+        "durationSec": { "$ref": "#/$defs/Seconds" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "lastOpenedAt": { "type": "string", "format": "date-time" },
+        "playbackRate": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 4.0,
+          "default": 1.0
+        },
+        "languageCode": { "type": "string", "minLength": 2 },
+        "comicEnabled": { "type": "boolean", "default": true },
+        "stylePackId": { "type": "string", "minLength": 1 },
+        "isDemo": { "type": "boolean", "default": false }
+      },
+      "additionalProperties": true
+    },
+    "ChapterSnapshot": {
+      "type": "object",
+      "description": "Matches StoryCore.ChapterSnapshot.",
+      "required": ["id", "bookId", "index", "title", "startSec", "endSec"],
+      "properties": {
+        "id": { "$ref": "#/$defs/UUID" },
+        "bookId": { "$ref": "#/$defs/UUID" },
+        "index": { "type": "integer", "minimum": 0 },
+        "title": { "type": "string" },
+        "startSec": { "$ref": "#/$defs/Seconds" },
+        "endSec": { "$ref": "#/$defs/Seconds" }
+      },
+      "additionalProperties": true
+    },
+    "SpanSnapshot": {
+      "type": "object",
+      "description": "Matches StoryCore.SpanSnapshot.",
+      "required": ["id", "bookId", "chapterId", "index", "startSec", "endSec", "stage"],
+      "properties": {
+        "id": { "$ref": "#/$defs/UUID" },
+        "bookId": { "$ref": "#/$defs/UUID" },
+        "chapterId": { "$ref": "#/$defs/UUID" },
+        "index": { "type": "integer", "minimum": 0 },
+        "startSec": { "$ref": "#/$defs/Seconds" },
+        "endSec": { "$ref": "#/$defs/Seconds" },
+        "stage": {
+          "type": "string",
+          "enum": ["pending", "transcribed", "ready"]
+        },
+        "attemptCount": { "type": "integer", "minimum": 0, "default": 0 },
+        "lastError": { "type": ["string", "null"] },
+        "usedFallback": { "type": "boolean", "default": false },
+        "summary": { "type": "string", "default": "" }
+      },
+      "additionalProperties": true
+    },
+    "LineSnapshot": {
+      "type": "object",
+      "description": "Matches StoryCore.LineSnapshot.",
+      "required": ["id", "bookId", "spanId", "index", "text", "startSec", "endSec"],
+      "properties": {
+        "id": { "$ref": "#/$defs/UUID" },
+        "bookId": { "$ref": "#/$defs/UUID" },
+        "spanId": { "$ref": "#/$defs/UUID" },
+        "index": { "type": "integer", "minimum": 0 },
+        "text": { "type": "string" },
+        "startSec": { "$ref": "#/$defs/Seconds" },
+        "endSec": { "$ref": "#/$defs/Seconds" }
+      },
+      "additionalProperties": true
+    },
+    "EntitySnapshot": {
+      "type": "object",
+      "description": "World Bible entry matching StoryCore.EntitySnapshot.",
+      "required": [
+        "id",
+        "bookId",
+        "kind",
+        "name",
+        "normalizedName",
+        "aliases",
+        "summary",
+        "lookTag",
+        "lookDetail",
+        "lookSource",
+        "lookVersion",
+        "evidence",
+        "firstSpanId",
+        "firstSec",
+        "mentionCount"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/UUID" },
+        "bookId": { "$ref": "#/$defs/UUID" },
+        "kind": {
+          "type": "string",
+          "enum": ["character", "place", "prop"]
+        },
+        "name": { "type": "string", "minLength": 1 },
+        "normalizedName": { "type": "string", "minLength": 1 },
+        "aliases": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "summary": { "type": "string" },
+        "lookTag": { "type": "string" },
+        "lookDetail": { "type": "string" },
+        "lookSource": {
+          "type": "string",
+          "enum": ["model", "fallback", "user"]
+        },
+        "lookVersion": { "type": "integer", "minimum": 0 },
+        "evidence": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "firstSpanId": { "$ref": "#/$defs/UUID" },
+        "firstSec": { "$ref": "#/$defs/Seconds" },
+        "mentionCount": { "type": "integer", "minimum": 0 },
+        "portraitFileName": {
+          "oneOf": [
+            { "$ref": "#/$defs/SafeFileName" },
+            { "type": "null" }
+          ]
+        },
+        "portraitLookVersion": { "type": "integer", "minimum": 0, "default": 0 }
+      },
+      "additionalProperties": true
+    },
+    "PanelSnapshot": {
+      "type": "object",
+      "description": "Matches StoryCore.PanelSnapshot with optional v2 cinematic metadata.",
+      "required": [
+        "id",
+        "bookId",
+        "chapterId",
+        "spanId",
+        "index",
+        "startSec",
+        "endSec",
+        "visual",
+        "shot",
+        "characterIds",
+        "placeText",
+        "mood",
+        "seed"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/UUID" },
+        "bookId": { "$ref": "#/$defs/UUID" },
+        "chapterId": { "$ref": "#/$defs/UUID" },
+        "spanId": { "$ref": "#/$defs/UUID" },
+        "index": { "type": "integer", "minimum": 0 },
+        "startSec": { "$ref": "#/$defs/Seconds" },
+        "endSec": { "$ref": "#/$defs/Seconds" },
+        "visual": { "type": "string" },
+        "shot": {
+          "type": "string",
+          "enum": ["wide", "medium", "closeUp", "overShoulder", "lowAngle", "highAngle"]
+        },
+        "shotType": { "type": ["string", "null"] },
+        "cameraAngle": { "type": ["string", "null"] },
+        "lighting": { "type": ["string", "null"] },
+        "characterIds": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/UUID" }
+        },
+        "placeId": {
+          "oneOf": [
+            { "$ref": "#/$defs/UUID" },
+            { "type": "null" }
+          ]
+        },
+        "entityIds": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/UUID" },
+          "description": "Optional v2 unified list of character, place, and prop entity IDs."
+        },
+        "placeText": { "type": "string" },
+        "mood": { "type": "string" },
+        "seed": { "type": "integer" },
+        "activeRenderId": {
+          "oneOf": [
+            { "$ref": "#/$defs/UUID" },
+            { "type": "null" }
+          ]
+        },
+        "needsRedraw": { "type": "boolean", "default": false },
+        "renderFailCount": { "type": "integer", "minimum": 0, "default": 0 },
+        "compiledPrompt": { "type": ["string", "null"] }
+      },
+      "additionalProperties": true
+    },
+    "BubbleSnapshot": {
+      "type": "object",
+      "description": "Live typeset overlay matching StoryCore.BubbleSnapshot. Artwork images never bake bubble text.",
+      "required": [
+        "id",
+        "bookId",
+        "panelId",
+        "index",
+        "kind",
+        "speakerName",
+        "text",
+        "startSec",
+        "frame",
+        "isPlaced"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/UUID" },
+        "bookId": { "$ref": "#/$defs/UUID" },
+        "panelId": { "$ref": "#/$defs/UUID" },
+        "index": { "type": "integer", "minimum": 0 },
+        "kind": {
+          "type": "string",
+          "enum": ["speech", "thought", "caption", "sfx"]
+        },
+        "speakerId": {
+          "oneOf": [
+            { "$ref": "#/$defs/UUID" },
+            { "type": "null" }
+          ]
+        },
+        "speakerName": { "type": "string" },
+        "text": { "type": "string", "minLength": 1 },
+        "startSec": { "$ref": "#/$defs/Seconds" },
+        "frame": { "$ref": "#/$defs/NormRect" },
+        "tail": {
+          "oneOf": [
+            { "$ref": "#/$defs/NormPoint" },
+            { "type": "null" }
+          ]
+        },
+        "isPlaced": { "type": "boolean" }
+      },
+      "additionalProperties": true
+    },
+    "RenderSnapshot": {
+      "type": "object",
+      "description": "Append-only versioned panel artwork matching StoryCore.RenderSnapshot.",
+      "required": [
+        "id",
+        "bookId",
+        "panelId",
+        "version",
+        "fileName",
+        "engine",
+        "model",
+        "prompt",
+        "negativePrompt",
+        "inputsHash",
+        "seed",
+        "durationMs",
+        "createdAt"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/UUID" },
+        "bookId": { "$ref": "#/$defs/UUID" },
+        "panelId": { "$ref": "#/$defs/UUID" },
+        "version": { "type": "integer", "minimum": 1 },
+        "fileName": { "$ref": "#/$defs/SafeFileName" },
+        "videoFileName": {
+          "oneOf": [
+            { "$ref": "#/$defs/SafeFileName" },
+            { "type": "null" }
+          ]
+        },
+        "width": { "type": ["integer", "null"], "minimum": 64 },
+        "height": { "type": ["integer", "null"], "minimum": 64 },
+        "engine": { "type": "string", "minLength": 1 },
+        "model": { "type": "string", "minLength": 1 },
+        "prompt": { "type": "string" },
+        "negativePrompt": { "type": "string" },
+        "inputsHash": { "type": "string" },
+        "seed": { "type": "integer" },
+        "durationMs": { "type": "integer", "minimum": 0 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "additionalProperties": true
+    }
+  }
+}

@@ -1,0 +1,16 @@
+name: Interoperability report
+description: Spec ambiguity, reader or writer compatibility
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Spec version and reader/writer
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Expected and actual behavior
+      description: Link only to minimal redistributable samples. No private books or account data.
+    validations:
+      required: true

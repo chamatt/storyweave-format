@@ -1,0 +1,161 @@
+{
+  "formatVersion": 2,
+  "mode": "sidecar",
+  "book": {
+    "id": "12345678-abcd-4000-8000-000000000001",
+    "title": "Two Lanterns",
+    "author": "StoryWeave format sample",
+    "audioFileName": null,
+    "durationSec": 2,
+    "createdAt": "2026-01-01T00:00:00Z",
+    "lastOpenedAt": "2026-01-01T00:00:00Z",
+    "playbackRate": 1,
+    "languageCode": "en",
+    "stylePackId": "example",
+    "comicEnabled": true,
+    "isDemo": false
+  },
+  "chapters": [
+    {
+      "id": "12345678-abcd-4000-8000-000000000002",
+      "bookId": "12345678-abcd-4000-8000-000000000001",
+      "index": 0,
+      "title": "Lanterns",
+      "startSec": 0,
+      "endSec": 2
+    }
+  ],
+  "spans": [
+    {
+      "id": "12345678-abcd-4000-8000-000000000003",
+      "bookId": "12345678-abcd-4000-8000-000000000001",
+      "chapterId": "12345678-abcd-4000-8000-000000000002",
+      "index": 0,
+      "startSec": 0,
+      "endSec": 2,
+      "stage": "ready",
+      "attemptCount": 1,
+      "usedFallback": false
+    }
+  ],
+  "lines": [],
+  "entities": [],
+  "panels": [
+    {
+      "id": "12345678-abcd-4000-8000-000000000004",
+      "bookId": "12345678-ABCD-4000-8000-000000000001",
+      "chapterId": "12345678-abcd-4000-8000-000000000002",
+      "spanId": "12345678-abcd-4000-8000-000000000003",
+      "index": 0,
+      "startSec": 0,
+      "endSec": 1,
+      "visual": "A light appears over the water",
+      "shot": "wide",
+      "characterIds": [],
+      "placeText": "Lake",
+      "mood": "Still",
+      "seed": 0,
+      "activeRenderId": "12345678-abcd-4000-8000-000000000006",
+      "needsRedraw": false,
+      "renderFailCount": 0
+    },
+    {
+      "id": "12345678-abcd-4000-8000-000000000005",
+      "bookId": "12345678-ABCD-4000-8000-000000000001",
+      "chapterId": "12345678-abcd-4000-8000-000000000002",
+      "spanId": "12345678-abcd-4000-8000-000000000003",
+      "index": 1,
+      "startSec": 1,
+      "endSec": 2,
+      "visual": "A light appears over the water",
+      "shot": "wide",
+      "characterIds": [],
+      "placeText": "Lake",
+      "mood": "Still",
+      "seed": 1,
+      "activeRenderId": "12345678-abcd-4000-8000-000000000007",
+      "needsRedraw": false,
+      "renderFailCount": 0
+    }
+  ],
+  "bubbles": [
+    {
+      "id": "12345678-abcd-4000-8000-000000000008",
+      "bookId": "12345678-abcd-4000-8000-000000000001",
+      "panelId": "12345678-abcd-4000-8000-000000000004",
+      "index": 0,
+      "kind": "caption",
+      "speakerName": "",
+      "text": "One light.",
+      "startSec": 0,
+      "frame": {
+        "x": 0.1,
+        "y": 0.1,
+        "w": 0.5,
+        "h": 0.16
+      },
+      "isPlaced": true
+    },
+    {
+      "id": "12345678-abcd-4000-8000-000000000009",
+      "bookId": "12345678-abcd-4000-8000-000000000001",
+      "panelId": "12345678-abcd-4000-8000-000000000005",
+      "index": 0,
+      "kind": "caption",
+      "speakerName": "",
+      "text": "Then another.",
+      "startSec": 1,
+      "frame": {
+        "x": 0.1,
+        "y": 0.1,
+        "w": 0.5,
+        "h": 0.16
+      },
+      "isPlaced": true
+    }
+  ],
+  "renders": [
+    {
+      "id": "12345678-abcd-4000-8000-000000000006",
+      "bookId": "12345678-abcd-4000-8000-000000000001",
+      "panelId": "12345678-abcd-4000-8000-000000000004",
+      "version": 1,
+      "fileName": "lantern-1.png",
+      "width": 112,
+      "height": 84,
+      "engine": "synthetic",
+      "model": "circle",
+      "prompt": "Lantern",
+      "negativePrompt": "",
+      "inputsHash": "",
+      "seed": 0,
+      "durationMs": 0,
+      "createdAt": "2026-01-01T00:00:00Z"
+    },
+    {
+      "id": "12345678-abcd-4000-8000-000000000007",
+      "bookId": "12345678-abcd-4000-8000-000000000001",
+      "panelId": "12345678-abcd-4000-8000-000000000005",
+      "version": 1,
+      "fileName": "lantern-2.png",
+      "width": 112,
+      "height": 84,
+      "engine": "synthetic",
+      "model": "circle",
+      "prompt": "Lantern",
+      "negativePrompt": "",
+      "inputsHash": "",
+      "seed": 1,
+      "durationMs": 0,
+      "createdAt": "2026-01-01T00:00:00Z"
+    }
+  ],
+  "audioMatch": {
+    "durationSec": 2,
+    "sha256": "587eb8517eafcaceccdba110c12b50e57f227666c0e2188c900f28fd64eec61f",
+    "chapterCount": 1,
+    "chapterDurationsSec": [
+      2
+    ]
+  }
+}
